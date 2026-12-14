@@ -1,30 +1,30 @@
 package io.github.tbenassi.definitiveenchantments.mixin;
 
 import io.github.tbenassi.definitiveenchantments.enchantment.ModEnchantments;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.RegistryKeys;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(PlayerEntity.class)
+@Mixin(Player.class)
 public abstract class PlayerEntityMixin {
 
-    @Inject(method = "getProjectileType", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getProjectile", at = @At("RETURN"), cancellable = true)
     private void definitiveEnchantments_endlessQuiver(ItemStack weapon, CallbackInfoReturnable<ItemStack> cir) {
         if (!cir.getReturnValue().isEmpty()) {
             return;
         }
 
-        PlayerEntity self = (PlayerEntity) (Object) this;
-        boolean hasEnchant = self.getEntityWorld().getRegistryManager()
-                .getOptional(RegistryKeys.ENCHANTMENT)
-                .flatMap(registry -> registry.getOptional(ModEnchantments.ENDLESS_QUIVER))
-                .map(entry -> EnchantmentHelper.getLevel(entry, weapon) > 0)
+        Player self = (Player) (Object) this;
+        boolean hasEnchant = self.level().registryAccess()
+                .lookup(Registries.ENCHANTMENT)
+                .flatMap(registry -> registry.get(ModEnchantments.ENDLESS_QUIVER))
+                .map(entry -> EnchantmentHelper.getItemEnchantmentLevel(entry, weapon) > 0)
                 .orElse(false);
 
         if (hasEnchant) {
